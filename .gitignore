@@ -1,0 +1,13 @@
+work/
+*.exe
+*.obj
+*.o
+*.pdb
+*.arc
+*.json
+*.log
+*.bin
+*.zip
+.env*
+.zig-cache/
+zig-out/
