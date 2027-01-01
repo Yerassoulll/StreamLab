@@ -21,7 +21,7 @@ button:hover{filter:brightness(1.2)}
 #drop.active{background:#21534d}
 #drop strong{margin-top:9px;font-size:17px}
 #drop p,.hint,.stats,footer,th{font-size:13px}
-#open{background:var(--mint);color:#052921;border:none;margin-top:15px;padding:11px 23px}
+#open,.primary{background:var(--mint);color:#052921;border:none;margin-top:15px;padding:11px 23px}
 #message:not(:empty){color:#ffd08a;margin-bottom:12px}
 .input{margin:8px 0;background:#091323;border:1px solid #394b67;padding:9px 14px;border-radius:9px;color:var(--muted)}
 input{background:none;border:none;font:600 18px system-ui;width:100%;min-width:0}
@@ -41,3 +41,9 @@ th,td{border-top:1px solid var(--line);padding:10px 4px;overflow-wrap:anywhere}
 th:last-child,td:last-child{text-align:right;white-space:nowrap}
 footer{text-align:center;padding:24px 0 40px}
 @media(max-width:800px){.grid{grid-template-columns:1fr}.panel{padding:18px}.intro{align-items:start;flex-direction:column}small{display:none}.line{font-size:13px}.stats{flex-wrap:wrap}b{white-space:nowrap}}
+
+progress{display:block;width:100%;height:16px;accent-color:var(--mint);margin:18px 0}
+.primary{margin:0 0 15px;width:100%}
+button:disabled{opacity:.48;cursor:default}
+#result,.panel button{overflow-wrap:anywhere;white-space:normal}
+.panel button+.hint{margin-top:12px}

@@ -34,7 +34,7 @@ function crc(data) {
   }
   return (~c) >>> 0;
 }
-async function inspectArchive(file) {
+async function inspectArchive(file, details = false) {
   const read = async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer());
   const start = Math.max(0, file.size - 4096);
   const tail = await read(start, file.size);
@@ -81,8 +81,12 @@ async function inspectArchive(file) {
   for (const item of files) item.size = r.number();
   r.take(4*count);
   check(r.take(count).every(x => !x));
-  r.take(4*count);
+  for (const item of files) {
+    const sum = r.int(4);
+    if (details) item.crc = sum;
+  }
   r.done();
+  if (details) return {files, packed};
   return files;
 }
 if (typeof module !== 'undefined') module.exports = {inspectArchive};

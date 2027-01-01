@@ -11,6 +11,7 @@ function format(n) {
   return +(n / 1024 ** u).toFixed(3) + ' ' + ['B','KiB','MiB','GiB','TiB'][u];
 }
 if (typeof module !== 'undefined') module.exports = {plan};
+else if (location.hostname==='127.0.0.1' && /^#[a-f0-9]{64}$/.test(location.hash)) desktop();
 else start();
 function start() {
   let state, version = 0;

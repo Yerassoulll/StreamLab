@@ -71,11 +71,18 @@ function resume(dir,cut=''){
  function crash(s){if(cut===s)process.kill(process.pid,'SIGKILL')}
  const release=()=>sparse(input,p===len?len:Math.floor(p/65536)*65536);
  console.log(JSON.stringify({resume:seq,pos,initial:release()}));
+ processFrames({info,input,out,hash,journal,cut,crash,release:offset=>{p=offset;return release()},state:{seq,p,pos,pending,i,crc,used,carry,digest,pin}});
+ }finally{out?.close();for(const f of [input,journal])fs.closeSync(f)}
+}
+function processFrames({info,input,out,hash,journal,cut,crash,release,state,safe=false,progress}){
+ const {len,frames,size,files}=info,header=Buffer.from(info.header,'hex');
+ let {seq,p,pos,pending,i,crc,used,carry,digest,pin}=state;
  let written=pos;
  const store={copy:(a,d,k,n)=>{A(a+n<=written);out.copy(a,d,k,n)},append:b=>{out.append(written,b);written+=b.length;hash.update(b)}};
  function verify(b){
  let k=0;
  while(k<b.length||files[i]?.[0]===0){
+ A(i<files.length,'Unexpected output beyond directory');
  const [length,expected]=files[i],n=Math.min(length-used,b.length-k);
  store.append(b.subarray(k,k+n));crc=crc32(b.subarray(k,k+n),crc);k+=n;used+=n;
  if(used===length){A.equal(crc,expected,'FreeArc CRC '+i);i++;used=crc=0}
@@ -88,7 +95,7 @@ function resume(dir,cut=''){
  src+=b.readUInt32LE(j);
  const from=pos+src,to=from+Number(b.readBigUInt64LE(j+4)),len=b.readUInt32LE(j+12)+512;
  A(src+len<=n&&to>from&&to+len<=size);
- pending.push({from,to,len})
+ A(pending.length<500000,'Too many references');pending.push({from,to,len})
  }
  pending.sort((x,y)=>x.to-y.to);
  let k=0,l=28+t,count=0;
@@ -134,15 +141,14 @@ function resume(dir,cut=''){
  }
  carry=Buffer.from(buf.subarray(j));A.equal(pos,written);out.flush();
  seq++;p=last?len:q;digest=hash.copy().digest('hex');
- if(last){A(pos===size&&!pending.length&&!carry.length&&i===files.length);A.equal(digest,info.expectedHash)}
+ if(last){A(pos===size&&!pending.length&&!carry.length&&i===files.length);if(!safe)A.equal(digest,info.expectedHash)}
+ if(safe){progress(pos,size);continue}
  const torn=cut==='torn'+seq;
  const bytes=save(journal,{seq,p,pos,pending,i,crc,used,digest,pin},carry,torn);
  crash('torn'+seq);crash('saved'+seq);
- const allocated=release();console.log(JSON.stringify({seq,pos,allocated,bytes,slot:seq%2}));
+ const allocated=release(p);console.log(JSON.stringify({seq,pos,allocated,bytes,slot:seq%2}));
  crash('released'+seq)
  }
  A.equal(pos,size);A.equal(i,files.length);
- }finally{out?.close();for(const f of [input,journal])fs.closeSync(f)}
 }
-module.exports={prepare,resume,sparse,expected,output,work};
-
+module.exports={processFrames,prepare,resume,sparse,expected,output,work};

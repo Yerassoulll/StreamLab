@@ -1,15 +1,31 @@
 <p align="center"><img src="ui/logo.svg" width="84" alt="StreamLab logo"></p>
 <h1 align="center">StreamLab</h1>
-<p align="center"><strong>Archive space planning and experimental extraction for Windows NTFS</strong></p>
+<p align="center"><strong>Inspect, extract and verify supported FreeArc archives on Windows.</strong></p>
 
-**Can you unpack an archive when the archive and its contents won’t fit on the same drive?**
+<p align="center"><a href="https://github.com/Yerassoulll/StreamLab/raw/refs/heads/main/dist/win-x64/StreamLab.exe"><strong>Download StreamLab.exe · Windows x64</strong></a> · <a href="dist/win-x64/SHA256SUMS">SHA-256</a> · <a href="#try-the-planner">Offline planner</a></p>
 
-StreamLab is a Windows prototype that reclaims disk space **during extraction**. As it writes files, it asks NTFS to release the parts of the working archive it has already processed. The next files can use that space.
+## Extract with the Windows app
 
-![StreamLab on NTFS. With each checkpoint, the unread archive shrinks and extracted files grow.](docs/space.svg)
+Requires **Windows x64, Microsoft Edge, .NET Framework 4.8 and [Node.js](https://nodejs.org/) 22.15+ x64** installed in the default Program Files location. This preview is unsigned. Use only trusted archives. Check the downloaded file with `Get-FileHash .\StreamLab.exe` in PowerShell before running it.
+
+1. Open **StreamLab.exe** and select **Choose archive**. Browse or paste a local path.
+2. Review the directory, file count and unpacked size. Select **Choose output folder** on a drive with room for all extracted files.
+3. Click **Extract & verify**. Wait for **CRC verified** and the output path. StreamLab creates a unique subfolder for each job and keeps the source intact.
+
+The desktop app accepts the single-block `srep+lolz` layout used by the included fixture generator, with stored directory metadata, up to 4,096 files and specific 64 MiB LOLZ profiles. Other archives may be rejected. CRC checks detect corruption but cannot establish who created an archive. Failed jobs may leave partial output. Do not use it.
+
+The EXE embeds the interface, JavaScript engine, native decoder and Loly license. A local Node process serves the window on loopback with a per-session token. The window uses Edge in app mode. Closing the window does not cancel a running extraction. The helper exits after 90 seconds of inactivity once the job and dialogs are finished.
+
+For scripts, use `StreamLab.exe --extract "D:\sample.arc" "D:\Output"` and wait for the process to exit. The destination must already exist. A zero exit code indicates success.
+
+## Experimental space reclamation
+
+Can you unpack an archive when both the archive and its contents won’t fit on the same drive? The research engine explores releasing the processed input ranges on NTFS after each checkpoint.
+
+![Diagram showing the remaining input shrinking as the output grows](docs/space.svg)
 
 > [!WARNING]
-> **Extraction permanently changes the working archive.** Use disposable copies of synthetic data only. Keep the original elsewhere. A checkpoint can help resume extraction, but it cannot restore discarded bytes.
+> **The experimental NTFS path permanently changes the working archive.** Use disposable copies of synthetic data only. A checkpoint cannot restore discarded bytes. The Windows app uses the shared decoder in source-preserving mode. It does not enable sparse reclamation or checkpoint resume.
 
 [Try the planner](#try-the-planner) · [Run the tests](#run-the-tests) · [How it works](#how-it-works) · [Build the helpers](#build-the-helpers) · [Source guide](#source-guide)
 
@@ -27,7 +43,7 @@ The planner reads directory metadata locally. It never extracts files, sends dat
 
 ## What works today
 
-The engine handles a narrow set of **FreeArc** archives with a single `srep+lolz` block and supported LOLZ headers. This repository includes the engine, two Windows helpers and a small test suite. There is no general-purpose unpack command or installer yet.
+Both modes share the LOLZ decoder, SREP reference handling, output layout and per-file CRC checks. Only the experimental engine uses the journal and sparse helper described below.
 
 **Will it fit?** That depends on when disk space becomes available. If a block expands to 600 MiB, the drive must hold those 600 MiB before StreamLab can release the corresponding input. Allow extra space for the 64 MiB journal, metadata and filesystem overhead. The final files must still fit on the drive.
 
@@ -67,6 +83,19 @@ On **Windows x64**, install **Zig 0.14.1** and run this command in PowerShell fr
 ```
 
 Use `-Zig` to specify the compiler path if needed. The build produces `record.exe` and `sparse9.exe`. Building the helpers does not start extraction.
+
+### Package and test the desktop app
+
+After building the helpers, run `./package.ps1` from the project root. The script uses the Windows .NET Framework compiler and writes **dist/win-x64/StreamLab.exe**. A fresh build can have a different hash from the published binary.
+
+For a reproducible integration test, supply a trusted Loly encoder separately. Run the following in PowerShell, replacing the encoder path as needed.
+
+~~~powershell
+$fixtures = node fixtures.cjs 'C:\Tools\loly.exe'
+node verify-desktop.cjs $fixtures
+~~~
+
+These tests generate local data in a new temporary folder. They compare 64 and 72 MiB outputs byte for byte, including a backward reference, Unicode names and an empty file. They also check CRC failure, unsafe paths and unchanged source hashes. Allow about 400 MiB of free space. The fixture folder remains available for inspection.
 
 ## Source guide
 
