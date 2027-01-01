@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-labelledby="title desc">
+<title id="title">Disk space during extraction</title>
+<desc id="desc">Three snapshots of one drive. The remaining archive gets smaller while the output grows. Some space remains free.</desc>
+<rect width="960" height="300" rx="18" fill="#0d192b"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f5f8ff">
+<text x="32" y="43" font-size="24" font-weight="bold">One drive, three checkpoints</text>
+<text x="928" y="42" text-anchor="end" fill="#a7bad5" font-size="16">Illustrative example</text>
+<g transform="translate(32 73)"><text y="24" font-size="20">Start</text><rect x="160" width="736" height="34" rx="6" fill="#30445d"/><rect x="160" width="420" height="34" rx="6" fill="#85a6ff"/></g>
+<g transform="translate(32 128)"><text y="24" font-size="20">In progress</text><rect x="160" width="736" height="34" rx="6" fill="#30445d"/><rect x="160" width="310" height="34" rx="6" fill="#43dfbd"/><rect x="474" width="210" height="34" rx="6" fill="#85a6ff"/></g>
+<g transform="translate(32 183)"><text y="24" font-size="20">Finished</text><rect x="160" width="736" height="34" rx="6" fill="#30445d"/><rect x="160" width="620" height="34" rx="6" fill="#43dfbd"/></g>
+<path d="M32 237H928" stroke="#30445d"/>
+<g transform="translate(32 258)"><rect width="17" height="17" rx="4" fill="#85a6ff"/><text x="27" y="16" font-size="18">Remaining archive</text></g>
+<g transform="translate(368 258)"><rect width="17" height="17" rx="4" fill="#43dfbd"/><text x="27" y="16" font-size="18">Extracted files</text></g>
+<g transform="translate(696 258)"><rect width="17" height="17" rx="4" fill="#30445d"/><text x="27" y="16" font-size="18">Free space</text></g>
+</g></svg>

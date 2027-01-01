@@ -1,46 +1,73 @@
 # StreamLab
 
-Экспериментальный распаковщик для Windows и NTFS. Проект исследует, как извлекать данные на том же диске, когда для одновременного хранения архива и результата не хватает места.
+**Can you unpack an archive when the archive and its contents won’t fit on the same drive?**
 
-> **Риск потери данных.** Движок может необратимо освобождать уже прочитанные участки исходного файла. Используйте только одноразовые копии синтетических данных в отдельной папке. Журнал не заменяет резервную копию.
+StreamLab is a Windows prototype that reclaims disk space **during extraction**. As it writes files, it asks NTFS to release the parts of the working archive it has already processed. The next files can use that space.
 
-## Быстрая проверка
+![StreamLab on NTFS. With each checkpoint, the unread archive shrinks and extracted files grow.](docs/space.svg)
 
-Понадобится Node.js 22.15+ с поддержкой zlib.crc32. Внешних npm-зависимостей нет.
+> [!WARNING]
+> **Extraction permanently changes the working archive.** Use disposable copies of synthetic data only. Keep the original elsewhere. A checkpoint can help resume extraction, but it cannot restore discarded bytes.
 
-~~~sh
+[Run the tests](#run-the-tests) · [How it works](#how-it-works) · [Build the helpers](#build-the-helpers) · [Source guide](#source-guide)
+
+## What works today
+
+The engine handles a narrow set of **FreeArc** archives with a single `srep+lolz` block and supported LOLZ headers. This repository includes the engine, two Windows helpers and a small test suite. There is no general-purpose unpack command or installer yet.
+
+**Will it fit?** That depends on when disk space becomes available. If a block expands to 600 MiB, the drive must hold those 600 MiB before StreamLab can release the corresponding input. Allow extra space for the 64 MiB journal, metadata and filesystem overhead. The final files must still fit on the drive.
+
+## Run the tests
+
+Use **Node.js 22.15+** with `node:zlib.crc32`. From the repository root, run
+
+```sh
 node --test test.cjs
-~~~
+```
 
-Тесты проверяют разбор каталога и повреждение CRC, фильтрацию имён файлов, проверку профиля LOLZ и восстановление журнала после неполной записи. Временный журнал создаётся в системном каталоге временных файлов. Нативные утилиты и реальные архивы для этих проверок не нужны.
+No npm install, native build or personal archive is needed. The four tests cover
 
-## Как устроен прототип
+- reading a synthetic archive directory and rejecting a damaged footer
+- rejecting unsafe paths, reserved device names and case collisions
+- checking LOLZ header compatibility
+- recovering the previous checkpoint after a simulated partial write
 
-| Модуль | Назначение |
-| --- | --- |
-| arc10.cjs | Чтение ограниченного подмножества контейнеров FreeArc с одним блоком srep+lolz |
-| record.cjs, record.c, src/c | Разбор записей и декодирование поддерживаемых блоков LOLZ |
-| tree11.cjs, compat13.cjs | Проверка путей, профиля и структуры папок |
-| engine13.cjs | Координация декодирования, ссылок на предыдущие данные и записи результата |
-| journal9.cjs | Два чередующихся слота по 32 МиБ с номером версии и контрольной суммой SHA-256 |
-| sparse9.c | Освобождение диапазонов через интерфейс разреженных файлов NTFS |
+The recovery test uses a temporary journal. It does not simulate a physical power failure or validate an entire extraction.
 
-При восстановлении движок проверяет контрольные суммы и выбирает последний целый слот. Если запись нового состояния оборвалась, остаётся предыдущий слот. Тест моделирует неполную запись, а не физический сбой накопителя.
+## How it works
 
-## Сборка вспомогательных программ
+1. **Decode.** Verify the input frame, decode the LOLZ record and reconstruct SREP data.
+2. **Write.** Place bytes in the output tree, check completed files against their CRCs and flush the output.
+3. **Checkpoint.** Save progress, pending references and leftover bytes in alternating 32 MiB journal slots. Verify the new slot before proceeding.
+4. **Release.** Mark the working archive as sparse and ask NTFS to free the processed range. The file can keep its original length while using less space on disk.
 
-В Windows x64 установите Zig 0.14.1 и запустите из PowerShell в корне проекта.
+On resume, the engine checks both journal slots and selects the newest valid entry. A full run requires a compatible input, a verified catalog, expected checksums and a dedicated workspace. Do not use untrusted archives or manifests.
 
-~~~powershell
+## Build the helpers
+
+On **Windows x64**, install **Zig 0.14.1** and run this command in PowerShell from the repository root.
+
+```powershell
 ./build.ps1
-~~~
+```
 
-Можно указать путь к компилятору параметром -Zig. Результат сборки — record.exe и sparse9.exe. Сборка не запускает распаковку.
+Use `-Zig` to specify the compiler path if needed. The build produces `record.exe` and `sparse9.exe`. Building the helpers does not start extraction.
 
-## Ограничения
+## Source guide
 
-Это исходный код экспериментального движка. Универсальной команды распаковки нет. Для полного прохода нужен совместимый профиль, заранее проверенный каталог, контрольные суммы и отдельная рабочая папка. Локальные сценарии запуска, манифесты, готовые бинарные файлы и пользовательские данные исключены. Не используйте движок с недоверенными архивами.
+| Start here | What to look for |
+| --- | --- |
+| [Extraction loop](engine13.cjs) | Ordering of writes, checkpoints and space reclamation |
+| [Journal](journal9.cjs) | Slot selection and SHA-256 integrity checks |
+| [NTFS helper](sparse9.c) | Sparse files, range alignment and allocated size |
+| [Container](arc10.cjs) · [Paths](tree11.cjs) · [Profiles](compat13.cjs) | Supported archive layout and input checks |
+| [Record reader](record.cjs) · [Decoder bridge](record.c) · [Loly](src/c) | LOLZ framing and decoding |
+| [Tests](test.cjs) | Small, reproducible examples |
 
-## Сторонний код
+## Contributing
 
-Код декодера Loly в [src/c](src/c) принадлежит Yade Bravo (YadeWira). Условия MIT сохранены в [src/c/LICENSE](src/c/LICENSE). Для остального кода отдельная лицензия пока не выбрана.
+A useful first contribution is a synthetic test case for a malformed archive or interrupted write. [Open an issue](https://github.com/Yerassoulll/StreamLab/issues) with the expected result, actual result and steps to reproduce. Leave out personal files, local paths and private archives.
+
+## Credits and licensing
+
+The Loly decoder in [src/c](src/c) is by Yade Bravo (YadeWira) and is distributed under its [MIT license](src/c/LICENSE). The rest of StreamLab has no separate license yet.
