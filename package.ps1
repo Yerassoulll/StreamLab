@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
     $compiler="$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-    $files=@('desktop.cjs','extract.cjs','engine13.cjs','tree11.cjs','record.cjs','arc10.cjs',
+    $files=@('desktop.cjs','extract.cjs','reclaim.cjs','sparse9.exe','engine13.cjs','tree11.cjs','record.cjs','arc10.cjs',
              'common.cjs','compat13.cjs','journal9.cjs','record.exe','src/c/LICENSE',
              'ui/app.js','ui/archive.js','ui/desktop.js','ui/index.html','ui/style.css','ui/logo.svg')
     $resources=@()

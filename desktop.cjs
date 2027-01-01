@@ -5,7 +5,7 @@ const {inspect,extract}=require('./extract.cjs');
 const run=require('node:util').promisify(execFile);
 const [launcher,edge,mode,...args]=process.argv.slice(2);
 const token=require('node:crypto').randomBytes(32).toString('hex');
-let source,destination,busy=false,origin,last=Date.now(),job={};
+let source,selected,destination,busy=false,origin,last=Date.now(),job={};
 async function action(key) {
   if(key==='status') return job;
   if(busy||job.running) throw Error('Operation in progress');
@@ -25,14 +25,24 @@ async function action(key) {
       try{
         const meta=await inspect(fd);
         source=file;
+        selected=require('./reclaim.cjs').id(fd);
         return {name:path.basename(file),size:meta.len,files:meta.files.map(([size,,name])=>({name,size}))};
       }finally{fs.closeSync(fd)}
     }
-    if(key!=='extract'||!source||!destination)throw Error('Choose a file and folder first.');
-    const proc=spawn(process.execPath,[path.join(__dirname,'extract.cjs'),source,destination],
+    let command;
+    if(key==='resume'){
+      const root=(await run(launcher,['--resume'],{timeout:300000})).stdout.trim();
+      if(!root)return {cancelled:true};
+      command=['reclaim.cjs','resume',root];
+    }else{
+      if(!['extract','reclaim'].includes(key)||!source||!destination)throw Error('Choose a file and folder first.');
+      command=key==='reclaim'?['reclaim.cjs','reclaim',source,destination,selected]:['extract.cjs',source,destination];
+    }
+    const proc=spawn(process.execPath,[path.join(__dirname,command[0]),...command.slice(1)],
       {windowsHide:true,stdio:['ignore','pipe','pipe']});
     destination=null;
-    job={running:true};
+    if(key!=='extract')source=null;
+    job={running:true,mode:key};
     let error='',folder;
     require('node:readline').createInterface({input:proc.stdout}).on('line',s=>{
       try{
@@ -44,7 +54,7 @@ async function action(key) {
     proc.stderr.on('data',s=>error=(error+s).slice(-1024));
     proc.on('error',e=>error=e.message);
     proc.on('close',code=>{
-      job=code===0&&folder?{folder}:{error:error.trim()||'Extraction failed'};
+      job={...job,running:false,...(code===0&&folder?{folder}:{error:error.trim()||'Extraction failed'})};
       last=Date.now();
     });
     return job;

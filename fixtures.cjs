@@ -13,6 +13,7 @@ for (const count of [8,9]) {
   const raw = [];
   for (let i=0;i<count;i++) {
     const data = Buffer.alloc(8*M,i+1);
+    if (i===5) require("node:crypto").randomFillSync(data,0,1024*1024);
     if (i===2) data.fill(1,0,1024);
     const h = Buffer.alloc(i===0?44:28);
     h.writeUInt32LE(data.length-(i===2?1024:0));

@@ -8,7 +8,7 @@
 
 Requires **Windows x64, Microsoft Edge, .NET Framework 4.8 and [Node.js](https://nodejs.org/) 22.15+ x64** installed in the default Program Files location. This preview is unsigned. Use only trusted archives. Check the downloaded file with `Get-FileHash .\StreamLab.exe` in PowerShell before running it.
 
-1. Open **StreamLab.exe** and select **Choose archive**. Browse or paste a local path.
+1. Open **StreamLab.exe**, leave **Keep original** selected and click **Choose archive**. Browse or paste a local path.
 2. Review the directory, file count and unpacked size. Select **Choose output folder** on a drive with room for all extracted files.
 3. Click **Extract & verify**. Wait for **CRC verified** and the output path. StreamLab creates a unique subfolder for each job and keeps the source intact.
 
@@ -25,7 +25,23 @@ Can you unpack an archive when both the archive and its contents won’t fit on 
 ![Diagram showing the remaining input shrinking as the output grows](docs/space.svg)
 
 > [!WARNING]
-> **The experimental NTFS path permanently changes the working archive.** Use disposable copies of synthetic data only. A checkpoint cannot restore discarded bytes. The Windows app uses the shared decoder in source-preserving mode. It does not enable sparse reclamation or checkpoint resume.
+> **Reclaim space permanently consumes the selected archive.** Use only a disposable copy of trusted test data with a separate backup. A checkpoint cannot restore discarded input. Keep original is the default and the only mode used by the command line.
+
+### Reclaim space
+
+1. Choose **Reclaim space**, select a disposable archive and choose a folder on the **same local NTFS volume**. Encrypted, compressed and multiply linked input files are rejected.
+2. Confirm the backup checkbox and review the file name in the final confirmation. The program moves the input into a new `StreamLab-XXXXXX` job folder as `work/stage9-current/working.arc`. There is no full-size staging copy.
+3. Keep the job folder intact. The window shows its path, the checkpoint number and the input allocation released. Verify the output inside `unpacked` before using it.
+
+The released amount is **gross input space**, not net free space. The journal occupies 64 MiB even after completion. The initial check includes a 16 MiB margin and a per-file allowance. Actual peak usage can be higher. A small archive or a single frame may offer no net benefit. NTFS can retain the logical file length after returning its blocks.
+
+### Resume a job
+
+After a worker stops, reopen the Windows app. Select **Resume job…** and choose the original `StreamLab-XXXXXX` folder containing both `work` and `unpacked`. Only resume jobs you created and trust. The app checks the journal, manifest, file identities, remaining input frames and committed output before continuing. It returns to the most recent valid checkpoint and may repeat an unfinished frame.
+
+If checks fail, stop and keep the folder intact. Never start a new extraction on `working.arc`. A power loss, disk failure or damaged metadata may require your backup. Closing the window alone does not stop the worker. Do not move the job or change its contents while it runs.
+
+The recovery suite forces process exits after output flush, during journal writes and before and after NTFS reclamation. It also checks that a modified output is rejected. This tests process interruption, not a physical power outage.
 
 [Try the planner](#try-the-planner) · [Run the tests](#run-the-tests) · [How it works](#how-it-works) · [Build the helpers](#build-the-helpers) · [Source guide](#source-guide)
 
@@ -43,7 +59,7 @@ The planner reads directory metadata locally. It never extracts files, sends dat
 
 ## What works today
 
-Both modes share the LOLZ decoder, SREP reference handling, output layout and per-file CRC checks. Only the experimental engine uses the journal and sparse helper described below.
+Both modes share the LOLZ decoder, SREP reference handling, output layout and per-file CRC checks. The desktop Reclaim space mode uses the journal and NTFS helper described below.
 
 **Will it fit?** That depends on when disk space becomes available. If a block expands to 600 MiB, the drive must hold those 600 MiB before StreamLab can release the corresponding input. Allow extra space for the 64 MiB journal, metadata and filesystem overhead. The final files must still fit on the drive.
 
@@ -93,14 +109,16 @@ For a reproducible integration test, supply a trusted Loly encoder separately. R
 ~~~powershell
 $fixtures = node fixtures.cjs 'C:\Tools\loly.exe'
 node verify-desktop.cjs $fixtures
+node verify-recovery.cjs $fixtures
 ~~~
 
-These tests generate local data in a new temporary folder. They compare 64 and 72 MiB outputs byte for byte, including a backward reference, Unicode names and an empty file. They also check CRC failure, unsafe paths and unchanged source hashes. Allow about 400 MiB of free space. The fixture folder remains available for inspection.
+These tests generate local data in a new temporary folder. They compare 64 and 72 MiB outputs byte for byte, including a backward reference, Unicode names and an empty file. They also check CRC failure, unsafe paths and unchanged source hashes. Allow at least 2 GiB of free space. The fixture folder remains available for inspection.
 
 ## Source guide
 
 | Start here | What to look for |
 | --- | --- |
+| [Reclamation and recovery](reclaim.cjs) | Working archive handoff, checkpoint validation and job lock |
 | [Extraction loop](engine13.cjs) | Ordering of writes, checkpoints and space reclamation |
 | [Journal](journal9.cjs) | Slot selection and SHA-256 integrity checks |
 | [NTFS helper](sparse9.c) | Sparse files, range alignment and allocated size |

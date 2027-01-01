@@ -74,7 +74,7 @@ function resume(dir,cut=''){
  processFrames({info,input,out,hash,journal,cut,crash,release:offset=>{p=offset;return release()},state:{seq,p,pos,pending,i,crc,used,carry,digest,pin}});
  }finally{out?.close();for(const f of [input,journal])fs.closeSync(f)}
 }
-function processFrames({info,input,out,hash,journal,cut,crash,release,state,safe=false,progress}){
+function processFrames({info,input,out,hash,journal,cut,crash,release,state,safe=false,crcOnly=false,progress}){
  const {len,frames,size,files}=info,header=Buffer.from(info.header,'hex');
  let {seq,p,pos,pending,i,crc,used,carry,digest,pin}=state;
  let written=pos;
@@ -141,12 +141,15 @@ function processFrames({info,input,out,hash,journal,cut,crash,release,state,safe
  }
  carry=Buffer.from(buf.subarray(j));A.equal(pos,written);out.flush();
  seq++;p=last?len:q;digest=hash.copy().digest('hex');
- if(last){A(pos===size&&!pending.length&&!carry.length&&i===files.length);if(!safe)A.equal(digest,info.expectedHash)}
+ if(last){A(pos===size&&!pending.length&&!carry.length&&i===files.length);if(!safe && !crcOnly)A.equal(digest,info.expectedHash)}
  if(safe){progress(pos,size);continue}
+ crash('flushed'+seq);
  const torn=cut==='torn'+seq;
  const bytes=save(journal,{seq,p,pos,pending,i,crc,used,digest,pin},carry,torn);
  crash('torn'+seq);crash('saved'+seq);
- const allocated=release(p);console.log(JSON.stringify({seq,pos,allocated,bytes,slot:seq%2}));
+ const allocated=release(p,digest);
+ if(progress)progress({seq,bytes:pos,total:size,allocated});
+ else console.log(JSON.stringify({seq,pos,allocated,bytes,slot:seq%2}));
  crash('released'+seq)
  }
  A.equal(pos,size);A.equal(i,files.length);

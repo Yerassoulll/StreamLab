@@ -21,10 +21,10 @@ internal static class StreamLab {
         bool cli = args.Length==3 && args[0]=="--extract";
         string temp=null;
         try {
-            if (args.Length==1 && (args[0]=="--source" || args[0]=="--destination")) {
-                bool archive=args[0]=="--source";
+            if (args.Length==1 && (args[0]=="--source" || args[0]=="--destination" || args[0]=="--resume")) {
+                bool archive=args[0]=="--source", recovery=args[0]=="--resume";
                 using(var form=new Form()) {
-                    form.Text=archive?"StreamLab - Open archive":"StreamLab - Output folder";
+                    form.Text=recovery?"StreamLab - Resume job":archive?"StreamLab - Open archive":"StreamLab - Output folder";
                     form.StartPosition=FormStartPosition.CenterScreen;
                     form.FormBorderStyle=FormBorderStyle.FixedDialog;
                     form.MaximizeBox=false;
@@ -32,7 +32,7 @@ internal static class StreamLab {
                     form.TopMost=true;
                     form.ClientSize=new System.Drawing.Size(570,148);
                     form.Font=new System.Drawing.Font("Segoe UI",10);
-                    var label=new Label {Left=18,Top=14,Width=530,Text=archive?"Choose a trusted archive or paste a local file path":"Choose an existing folder or paste a local folder path"};
+                    var label=new Label {Left=18,Top=14,Width=530,Text=recovery?"Select your StreamLab-XXXXXX job folder containing work and unpacked":archive?"Choose a trusted archive or paste a local file path":"Choose an existing folder or paste a local folder path"};
                     var box=new TextBox {Left=18,Top=48,Width=421};
                     var browse=new Button {Left=450,Top=45,Width=100,Height=32,Text="Browse..."};
                     var ok=new Button {Left=450,Top=96,Width=100,Height=32,Text="Select"};

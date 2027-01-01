@@ -47,3 +47,14 @@ progress{display:block;width:100%;height:16px;accent-color:var(--mint);margin:18
 button:disabled{opacity:.48;cursor:default}
 #result,.panel button{overflow-wrap:anywhere;white-space:normal}
 .panel button+.hint{margin-top:12px}
+
+#modes{margin-bottom:20px;padding:18px 24px}
+#modes .line,.switches{display:flex;flex-wrap:wrap;gap:8px}
+.switches button[aria-pressed=true]{background:#15423f;color:var(--mint);border-color:#3d9f90}
+#reclaim[aria-pressed=true],#risk{background:#36291c;color:#ffcf89;border-color:#bd8444}
+#risk{padding:13px 16px;margin-top:14px;border-radius:10px;font-size:14px}
+#risk p{color:#f6dbba;margin:5px 0 10px}
+#risk input{width:18px;height:18px;vertical-align:middle;accent-color:#e3ac62}
+#meter{color:var(--mint);margin-top:10px}
+#workspace{font-size:13px;overflow-wrap:anywhere;color:var(--muted);user-select:text}
+.primary.danger{background:#ffc074;color:#291807}
