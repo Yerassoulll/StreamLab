@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>StreamLab · Space planner</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="archive.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div><img src="logo.svg" alt="" width="46" height="46">StreamLab <small>LAB PREVIEW</small>
+<span class="status">Local only</span></div></header>
+<main>
+<section class="intro"><div><h1>Archive space planner</h1><p>See how much space your files need before unpacking.</p></div>
+<button id="reset">Reset demo</button></section>
+<div class="grid">
+<section class="panel">
+<h2>Source archive</h2>
+<div id="drop">
+<svg width="56" height="50" viewBox="0 0 56 50" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 37V10q0-4 4-4h13l6 6h18q4 0 4 4v4M4 41l5-19h44l-5 20H4Z" fill="#183c45"/><path d="M28 37v-10m-4 4 4-4 4 4"/></svg>
+<strong>Drop a FreeArc file here</strong><p>Single block · SREP + LOLZ</p>
+<button id="open">Choose archive</button><input id="picker" type="file" hidden>
+</div>
+<div id="message" role="status"></div>
+<label for="free">Free space on the same drive</label>
+<div class="input"><input type="number" min="0" max="1000000" step="any" id="free" value="62" required><span>GiB</span></div>
+<p class="hint">Enter the space available with the archive already on disk.</p>
+</section>
+<section class="panel">
+<div class="line"><h2>Space estimate</h2><span id="tag">Demo data</span></div>
+<div class="stats"><div>Archive<b id="size"></b></div><div>Unpacked<b id="unpacked"></b></div><div>Files<b id="count"></b></div></div>
+<div id="bars"></div>
+<div id="result" aria-live="polite"></div>
+<p class="hint">The lower bound includes a 64 MiB journal. Actual peak space depends on block order and filesystem overhead.</p>
+</section>
+</div>
+<section class="panel list"><div class="line"><h2 id="filename"></h2><button id="report">Save report ↓</button></div>
+<div class="scroll"><table><thead><tr><th>File path</th><th>Unpacked size</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>Read-only preview · Checks directory metadata only. No extraction, uploads or changes to your archive.</footer>
+</main></body></html>

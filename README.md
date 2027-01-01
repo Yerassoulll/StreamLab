@@ -1,4 +1,6 @@
-# StreamLab
+<p align="center"><img src="ui/logo.svg" width="84" alt="StreamLab logo"></p>
+<h1 align="center">StreamLab</h1>
+<p align="center"><strong>Archive space planning and experimental extraction for Windows NTFS</strong></p>
 
 **Can you unpack an archive when the archive and its contents won’t fit on the same drive?**
 
@@ -9,7 +11,19 @@ StreamLab is a Windows prototype that reclaims disk space **during extraction**.
 > [!WARNING]
 > **Extraction permanently changes the working archive.** Use disposable copies of synthetic data only. Keep the original elsewhere. A checkpoint can help resume extraction, but it cannot restore discarded bytes.
 
-[Run the tests](#run-the-tests) · [How it works](#how-it-works) · [Build the helpers](#build-the-helpers) · [Source guide](#source-guide)
+[Try the planner](#try-the-planner) · [Run the tests](#run-the-tests) · [How it works](#how-it-works) · [Build the helpers](#build-the-helpers) · [Source guide](#source-guide)
+
+## Try the planner
+
+[Download the project ZIP](https://github.com/Yerassoulll/StreamLab/archive/refs/heads/main.zip), extract it and open **ui/index.html** in Edge, Firefox or Chrome. No installation or server required.
+
+![StreamLab planner showing an example archive and disk space comparison](docs/planner.png)
+
+1. Explore the demo or drop a compatible FreeArc file into the window.
+2. Enter the free space on the drive in GiB. The planner compares the output size with an optimistic minimum for streaming.
+3. Use **Save report** to download a JSON estimate. Reports contain file names and sizes. Review them before sharing.
+
+The planner reads directory metadata locally. It never extracts files, sends data over the network or changes the archive. It assumes a fully allocated source archive. The estimate cannot guarantee enough peak space or verify compressed data.
 
 ## What works today
 
@@ -25,8 +39,9 @@ Use **Node.js 22.15+** with `node:zlib.crc32`. From the repository root, run
 node --test test.cjs
 ```
 
-No npm install, native build or personal archive is needed. The four tests cover
+No npm install, native build or personal archive is needed. The seven tests cover
 
+- browser directory parsing, damaged metadata and space estimates
 - reading a synthetic archive directory and rejecting a damaged footer
 - rejecting unsafe paths, reserved device names and case collisions
 - checking LOLZ header compatibility
